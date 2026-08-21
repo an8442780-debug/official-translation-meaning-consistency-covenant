@@ -2,11 +2,12 @@ import hashlib
 import html
 import json
 import re
+from pathlib import Path
 
 import pytest
 
 
-CONTRACT = "contracts/official_translation_meaning_consistency_covenant.py"
+CONTRACT = str(Path(__file__).resolve().parents[1] / "contracts" / "official_translation_meaning_consistency_covenant.py")
 ID = "notice-2026"
 NOTICE_ID = "NOTICE-2026-07"
 SOURCE_LANGUAGE = "en"
@@ -190,10 +191,19 @@ def test_style_only_variation_is_preserved(direct_deploy, direct_vm):
     "{bad",
     payload(extra={"extra": 1}),
     payload(omission=32),
+    json.dumps({"identity_ok": True, "omission_mask": 0, "contradiction_mask": 0, "effective_day": "20260930", "reason_code": "MEANING_PRESERVED"}),
+    json.dumps({"identity_ok": True, "omission_mask": 0, "contradiction_mask": 0, "effective_day": True, "reason_code": "MEANING_PRESERVED"}),
+    json.dumps({"identity_ok": True, "omission_mask": 0, "contradiction_mask": 0, "effective_day": -20260930, "reason_code": "MEANING_PRESERVED"}),
+    json.dumps({"identity_ok": True, "omission_mask": 0, "contradiction_mask": 0, "effective_day": 20260930.0, "reason_code": "MEANING_PRESERVED"}),
     json.dumps({"identity_ok": True, "omission_mask": 0, "contradiction_mask": 0, "effective_day": 20260930, "reason_code": "BOTH"}),
     json.dumps({"identity_ok": False, "omission_mask": 1, "contradiction_mask": 0, "effective_day": 0, "reason_code": "UNRESOLVED"}),
+    json.dumps({"identity_ok": False, "omission_mask": 0, "contradiction_mask": 0, "effective_day": 20260930, "reason_code": "UNRESOLVED"}),
     json.dumps({"identity_ok": True, "omission_mask": EFFECTIVE_DATE, "contradiction_mask": 0, "effective_day": 20260930, "reason_code": "MATERIAL_OMISSION"}),
+    json.dumps({"identity_ok": True, "omission_mask": 0, "contradiction_mask": EFFECTIVE_DATE, "effective_day": 20260930, "reason_code": "MATERIAL_CONTRADICTION"}),
     json.dumps({"identity_ok": True, "omission_mask": 0, "contradiction_mask": 0, "effective_day": 20261340, "reason_code": "MEANING_PRESERVED"}),
+    json.dumps({"identity_ok": True, "omission_mask": 0, "contradiction_mask": 0, "effective_day": 20260229, "reason_code": "MEANING_PRESERVED"}),
+    json.dumps({"identity_ok": True, "omission_mask": 0, "contradiction_mask": 0, "effective_day": 20260001, "reason_code": "MEANING_PRESERVED"}),
+    json.dumps({"identity_ok": True, "omission_mask": 0, "contradiction_mask": 0, "effective_day": 20260100, "reason_code": "MEANING_PRESERVED"}),
 ])
 def test_malformed_model_outputs_fail_closed_and_state_is_unresolved(direct_deploy, direct_vm, bad):
     contract = deploy(direct_deploy)
@@ -258,8 +268,76 @@ def test_validator_rejects_different_consequential_fields(direct_deploy, direct_
     assert direct_vm.run_validator() is False
 
 
+def test_validator_rejects_different_failure_taxonomy(direct_deploy, direct_vm):
+    contract = deploy(direct_deploy)
+    register(contract)
+    direct_vm.mock_web(r"source/notice-2026$", {"status": 200, "body": SOURCE_TEXT + " changed"})
+    assert contract.assess_translation(ID) == ("UNRESOLVED", 0, 0, 0)
+    direct_vm.clear_mocks()
+    direct_vm.mock_web(r"source/notice-2026$", {"status": 404, "body": SOURCE_TEXT})
+    assert direct_vm.run_validator() is False
+
+
 def test_validator_rejects_nonreturn_malformed_leader_result(direct_deploy, direct_vm):
     contract = deploy(direct_deploy)
     register(contract)
     assert assess(contract, direct_vm) == ("MEANING_PRESERVED", 0, 0, 20260930)
     assert direct_vm.run_validator(leader_result="not-a-vector") is False
+    assert direct_vm.run_validator(leader_result=(True, 0, 0, 0, "MEANING_PRESERVED")) is False
+    assert direct_vm.run_validator(leader_result=(True, 0, 0, 20260930, "MEANING_PRESERVED", "INVALID_FAILURE_CODE")) is False
+
+
+def test_validator_rejects_identity_mismatch(direct_deploy, direct_vm):
+    contract = deploy(direct_deploy)
+    register(contract)
+    assert assess(contract, direct_vm, payload(identity_ok=True))[0] != ""
+    direct_vm.clear_mocks()
+    mock_documents(direct_vm)
+    direct_vm.mock_llm(r"OTMCC_V1", payload(identity_ok=False))
+    assert direct_vm.run_validator() is False
+
+
+def test_unregistered_and_unassessed_lookups_and_actions_revert(direct_deploy, direct_vm):
+    contract = deploy(direct_deploy)
+    with direct_vm.expect_revert("translation record not found"):
+        contract.assess_translation("missing-id")
+    with direct_vm.expect_revert("translation record not found"):
+        contract.reassess_translation("missing-id", 1, SOURCE_URL, digest(SOURCE_TEXT), TRANSLATION_URL, digest(TRANSLATION_TEXT), IDENTITY_HASH)
+    with direct_vm.expect_revert("translation record not found"):
+        contract.read_translation_status("missing-id")
+    with direct_vm.expect_revert("translation record not found"):
+        contract.read_notice_identity("missing-id")
+    with direct_vm.expect_revert("assessment not found"):
+        contract.read_assessment("missing-id", 0)
+
+    register(contract)
+    with direct_vm.expect_revert("assessment not found"):
+        contract.read_assessment(ID, 0)
+    with direct_vm.expect_revert("assessment not found"):
+        contract.read_assessment(ID, 1)
+    with direct_vm.expect_revert("reassessment requires the exact assessed prior revision"):
+        contract.reassess_translation(ID, 1, SOURCE_URL, digest(SOURCE_TEXT), TRANSLATION_URL, digest(TRANSLATION_TEXT), IDENTITY_HASH)
+
+
+@pytest.mark.parametrize("source", [
+    "A" * 32769,
+    "<html><head><style>body{color:red;}</style></head><body><script>var x = 1;</script></body></html>",
+], ids=["oversized", "empty"])
+def test_invalid_and_oversized_document_content_fails_closed(direct_deploy, direct_vm, source):
+    contract = deploy(direct_deploy)
+    register(contract, source_text=source, translation_text=TRANSLATION_TEXT)
+    direct_vm.mock_web(r"source/notice-2026$", {"status": 200, "body": source})
+    assert contract.assess_translation(ID) == ("UNRESOLVED", 0, 0, 0)
+
+
+def test_reassessment_distinctness_validation(direct_deploy, direct_vm, direct_alice):
+    contract = deploy(direct_deploy)
+    direct_vm.sender = direct_alice
+    register(contract)
+    assert assess(contract, direct_vm) == ("MEANING_PRESERVED", 0, 0, 20260930)
+
+    with direct_vm.expect_revert("distinct"):
+        contract.reassess_translation(ID, 1, SOURCE_URL, digest(SOURCE_TEXT), SOURCE_URL, digest(TRANSLATION_TEXT), IDENTITY_HASH)
+    with direct_vm.expect_revert("distinct"):
+        contract.reassess_translation(ID, 1, SOURCE_URL, digest(SOURCE_TEXT), TRANSLATION_URL, digest(SOURCE_TEXT), IDENTITY_HASH)
+

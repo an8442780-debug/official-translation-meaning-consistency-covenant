@@ -1,0 +1,13 @@
+{
+  "scenario_id": "mismatched-official-pages-counterexample",
+  "record_id": "e2e-mismatch-r2-20260821",
+  "notice_id": "EU-MISMATCH-20260821",
+  "source_language": "en",
+  "translation_language": "fr",
+  "source_url": "https://european-union.europa.eu/institutions-law-budget/euro/design_en",
+  "source_visible_text_sha256": "f3eabb2d2b4f98fafbdb2b497297185175757ea026c7ac852ca46d91b91153ba",
+  "translation_url": "https://european-union.europa.eu/principles-countries-history/symbols/european-flag_fr",
+  "translation_visible_text_sha256": "215805487ed86f958d2a2725c7b1a09b70ab06f6d512021e6043b7f1d841a074",
+  "identity_hash": "297822ae761294d76c7235c7fd450587de38a14b9f2ce82f714bf7634039a129",
+  "expected_status": "UNRESOLVED"
+}

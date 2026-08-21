@@ -1,0 +1,14 @@
+{
+  "scenario_id": "valid-reassessment-history-retention",
+  "record_id": "e2e-transition-r2-20260821",
+  "notice_id": "EU-TRANSITION-20260821",
+  "source_language": "en",
+  "translation_language": "fr",
+  "source_url": "https://european-union.europa.eu/principles-countries-history/symbols/european-flag_en",
+  "source_visible_text_sha256": "c26df3c1e095c50e946fcdcffb9ee3e6d1c9a7e26c426374920b8dddad68832b",
+  "translation_url": "https://european-union.europa.eu/principles-countries-history/symbols/european-flag_fr",
+  "translation_visible_text_sha256": "215805487ed86f958d2a2725c7b1a09b70ab06f6d512021e6043b7f1d841a074",
+  "initial_identity_hash": "67a0c69a30609ca80d2c906f14918e9163124f1077009c9bec15bf1c8b813dd0",
+  "reassessment_identity_hash": "c1fe3ef244a2c6c9d137991e8de7ad6f1afdfd28a79a7312350c30ff84f0b32a",
+  "expected_revision_after_reassessment": 2
+}

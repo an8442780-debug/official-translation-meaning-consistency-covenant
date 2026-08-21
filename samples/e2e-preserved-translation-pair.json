@@ -1,0 +1,13 @@
+{
+  "scenario_id": "preserved-official-translation",
+  "record_id": "e2e-preserved-r2-20260821",
+  "notice_id": "EU-FLAG-20260821",
+  "source_language": "en",
+  "translation_language": "fr",
+  "source_url": "https://european-union.europa.eu/principles-countries-history/symbols/european-flag_en",
+  "source_visible_text_sha256": "c26df3c1e095c50e946fcdcffb9ee3e6d1c9a7e26c426374920b8dddad68832b",
+  "translation_url": "https://european-union.europa.eu/principles-countries-history/symbols/european-flag_fr",
+  "translation_visible_text_sha256": "215805487ed86f958d2a2725c7b1a09b70ab06f6d512021e6043b7f1d841a074",
+  "identity_hash": "022a6b10187ab8c0b27c99e2d1550bf9f2d45b97bacb1921eaf10f6c35cecf10",
+  "expected_status": "MEANING_PRESERVED"
+}

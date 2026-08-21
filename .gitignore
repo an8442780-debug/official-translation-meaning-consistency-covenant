@@ -1,0 +1,9 @@
+__pycache__/
+.pytest_cache/
+artifacts/
+SUBMISSION_COPY_PACKAGE.md
+.env
+*.pyc
+*.pyo
+*.log
+.DS_Store
